@@ -1,7 +1,7 @@
 <?php
 
 /**
- * Changes articles through Joomla's own models, as the administrator does, with only this plugin loaded among the
+ * Changes articles through Joomla's own article model, in the administrator application, with only this plugin loaded among the
  * system plugins: the models send their events (before and after the save, the state change, the cache groups they
  * clean) and the plugin purges at shutdown.
  *
@@ -29,15 +29,20 @@ $_SERVER['SCRIPT_NAME'] = '/index.php';
 require JPATH_BASE . '/includes/defines.php';
 require JPATH_BASE . '/includes/framework.php';
 
+// The article model loads its forms from the component, as in the administrator.
+define('JPATH_COMPONENT', JPATH_ADMINISTRATOR . '/components/com_content');
+
 use Joomla\CMS\Factory;
 use Joomla\CMS\MVC\Model\AdminModel;
 use Joomla\CMS\Plugin\PluginHelper;
+use Joomla\CMS\Table\Category;
 use Joomla\CMS\User\User;
 use Joomla\Database\DatabaseInterface;
 
 $container = Factory::getContainer();
 $container->alias('session', 'session.cli')->alias(\Joomla\Session\SessionInterface::class, 'session.cli');
-Factory::$application = $container->get(\Joomla\Console\Application::class);
+// The administrator application, as the models expect it (workflows need a CMS application); it is not run.
+Factory::$application = $container->get(\Joomla\CMS\Application\AdministratorApplication::class);
 $app                  = Factory::getApplication();
 $app->createExtensionNamespaceMap();
 
@@ -84,14 +89,29 @@ function check(bool $done, AdminModel $model, string $what): void
     }
 }
 
+/**
+ * A category of articles, stored by its table (the category model needs the categories component's forms).
+ */
+function category(DatabaseInterface $db, string $title, string $alias, int $parent): int
+{
+    $table = new Category($db);
+    $table->setLocation($parent, 'last-child');
+
+    if (!$table->bind(['title' => $title, 'alias' => $alias, 'extension' => 'com_content', 'published' => 1, 'language' => '*', 'access' => 1, 'params' => '{}', 'metadata' => '{}'])
+        || !$table->check() || !$table->store() || !$table->rebuildPath($table->id)) {
+        throw new RuntimeException('Category failed: ' . $table->getError());
+    }
+
+    return (int) $table->id;
+}
+
 $article = static fn (): AdminModel => model('com_content', 'Article');
 $id      = (int) ($argv[3] ?? 0);
 
 switch ($argv[2]) {
     case 'setup':
-        $categories = model('com_categories', 'Category');
-        $blog       = save($categories, ['id' => 0, 'title' => 'Blog', 'alias' => 'blog', 'extension' => 'com_content', 'parent_id' => 1, 'published' => 1, 'language' => '*']);
-        $news       = save(model('com_categories', 'Category'), ['id' => 0, 'title' => 'News', 'alias' => 'news', 'extension' => 'com_content', 'parent_id' => $blog, 'published' => 1, 'language' => '*']);
+        $blog       = category($db, 'Blog', 'blog', 1);
+        $news       = category($db, 'News', 'news', $blog);
         $hello      = save($article(), ['id' => 0, 'title' => 'Hello', 'alias' => 'hello', 'catid' => $news, 'state' => 1, 'language' => '*', 'articletext' => '<p>Hello</p>']);
         $other      = save($article(), ['id' => 0, 'title' => 'Other', 'alias' => 'other', 'catid' => $blog, 'state' => 1, 'language' => '*', 'articletext' => '<p>Other</p>']);
         echo "$blog $news $hello $other\n";
