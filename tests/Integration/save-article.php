@@ -1,8 +1,8 @@
 <?php
 
 /**
- * Sends the event of a saved article (or of a cleaned cache group) through Joomla's dispatcher, with the system
- * plugins loaded as on a real request, then ends the request: the plugin purges at shutdown.
+ * Sends the event of a saved article (or of a cleaned cache group) through Joomla's dispatcher, with the plugin
+ * loaded from its installed files and its saved settings, then ends the request: the plugin purges at shutdown.
  *
  *   php tests/Integration/save-article.php /path/to/joomla           # onContentAfterSave, com_content.article
  *   php tests/Integration/save-article.php /path/to/joomla _system   # onContentCleanCache, group _system
@@ -32,7 +32,8 @@ $dispatcher           = Factory::getApplication()->getDispatcher();
 // What the console application does when it executes a command: register the namespaces of the extensions.
 Factory::getApplication()->createExtensionNamespaceMap();
 
-PluginHelper::importPlugin('system', null, true, $dispatcher);
+// Only this plugin: some core system plugins need a web request.
+PluginHelper::importPlugin('system', 'qrzlitenginxpurge', true, $dispatcher);
 
 if (isset($argv[2])) {
     $dispatcher->dispatch('onContentCleanCache', new AfterCleanCacheEvent('onContentCleanCache', [
