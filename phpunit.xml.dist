@@ -18,5 +18,9 @@
         <include>
             <directory>src</directory>
         </include>
+        <exclude>
+            <!-- Joomla's service provider: runs only inside a site (tests/Integration) -->
+            <directory>src/services</directory>
+        </exclude>
     </source>
 </phpunit>

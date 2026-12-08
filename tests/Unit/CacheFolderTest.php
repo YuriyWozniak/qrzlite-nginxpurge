@@ -306,6 +306,29 @@ final class CacheFolderTest extends TestCase
         chmod($cache, 0755);
     }
 
+    public function testKeepsThePathAsSet(): void
+    {
+        $this->assertSame('/var/cache/nginx/example', (new CacheFolder(" /var/cache/nginx/example/ \n", self::NO_SITE))->path());
+        $this->assertSame('/', (new CacheFolder('///', self::NO_SITE))->path());
+        $this->assertNotNull($this->problem('///'));
+    }
+
+    public function testRefusesAFolderPhpCannotList(): void
+    {
+        if (\DIRECTORY_SEPARATOR === '\\' || (\function_exists('posix_geteuid') && posix_geteuid() === 0)) {
+            $this->markTestSkipped('Folder permissions are not checked on Windows or as root');
+        }
+
+        $cache = $this->cache();
+        chmod($cache, 0333);
+
+        try {
+            $this->assertSame(Problem::UNREADABLE, $this->problem($cache)?->code);
+        } finally {
+            chmod($cache, 0755);
+        }
+    }
+
     public function testCountsWhatItCannotDelete(): void
     {
         if (\DIRECTORY_SEPARATOR === '\\' || (\function_exists('posix_geteuid') && posix_geteuid() === 0)) {

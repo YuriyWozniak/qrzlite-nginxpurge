@@ -14,6 +14,7 @@ use Joomla\CMS\Event\Model\AfterSaveEvent;
 use Joomla\CMS\Factory;
 use Joomla\CMS\Language\Language;
 use Joomla\CMS\User\User;
+use Joomla\Console\Command\AbstractCommand;
 use Joomla\Event\Event;
 use Joomla\Event\EventInterface;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -75,7 +76,7 @@ final class PluginTest extends TestCase
      *
      * @param  list<string>  $argv
      */
-    private function console(array $argv): ConsoleApplication
+    private function console(array $argv): ConsoleApplication&MockObject
     {
         $app = $this->createMock(ConsoleApplication::class);
         $app->method('getConsoleInput')->willReturn(new ArgvInput($argv));
@@ -148,6 +149,60 @@ final class PluginTest extends TestCase
         $plugin->queue($event());
 
         $this->assertCount($purges ? 1 : 0, $this->deferred);
+    }
+
+    public function testAQueueWithoutAnEventEmptiesTheCache(): void
+    {
+        $this->plugin()->queue();
+
+        $this->assertCount(1, $this->deferred);
+    }
+
+    public function testTheUpdateCheckByItsAlias(): void
+    {
+        $command = $this->createMock(AbstractCommand::class);
+        $command->method('getName')->willReturn('update:extensions:check');
+
+        $app = $this->console(['cli/joomla.php', 'update:check-alias']);
+        $app->method('hasCommand')->willReturn(true);
+        $app->method('getCommand')->willReturn($command);
+
+        $plugin = $this->plugin();
+        $plugin->setApplication($app);
+        $plugin->queue(self::clean('_system'));
+
+        $this->assertCount(0, $this->deferred);
+    }
+
+    public function testACommandThatCannotBeLoadedStillEmptiesTheCache(): void
+    {
+        $app = $this->console(['cli/joomla.php', 'broken:command']);
+        $app->method('hasCommand')->willReturn(true);
+        $app->method('getCommand')->willThrowException(new \RuntimeException('cannot load'));
+
+        $plugin = $this->plugin();
+        $plugin->setApplication($app);
+        $plugin->queue(self::clean('_system'));
+
+        $this->assertCount(1, $this->deferred);
+    }
+
+    public function testLogsWhatItCannotDelete(): void
+    {
+        if (\DIRECTORY_SEPARATOR === '\\' || (\function_exists('posix_geteuid') && posix_geteuid() === 0)) {
+            $this->markTestSkipped('Folder permissions are not checked on Windows or as root');
+        }
+
+        $cache = $this->makeFiles($this->tempFolder() . '/cache', ['b/49/' . self::key()]);
+        chmod($cache . '/b/49', 0555);
+
+        try {
+            $this->plugin($cache)->purge();
+        } finally {
+            chmod($cache . '/b/49', 0755);
+        }
+
+        $this->assertStringContainsString('1 files or folders in ' . $cache . ' could not be deleted', (string) file_get_contents($this->log));
     }
 
     public function testEmptiesOncePerRequest(): void
