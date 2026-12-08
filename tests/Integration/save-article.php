@@ -29,8 +29,8 @@ $container->alias('session', 'session.cli')->alias(\Joomla\Session\SessionInterf
 Factory::$application = $container->get(\Joomla\Console\Application::class);
 $dispatcher           = Factory::getApplication()->getDispatcher();
 
-// The console registers the namespaces of the extensions while it boots; this script does it for the plugin.
-JLoader::registerNamespace('QrzLite\\Plugin\\System\\NginxPurge', JPATH_PLUGINS . '/system/qrzlitenginxpurge/src');
+// What the console application does when it executes a command: register the namespaces of the extensions.
+Factory::getApplication()->createExtensionNamespaceMap();
 
 PluginHelper::importPlugin('system', null, true, $dispatcher);
 
