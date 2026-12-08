@@ -124,8 +124,8 @@ change() {
 }
 
 ids=$(php "$here/articles.php" "$site" setup) || { echo "$ids"; fail "setup"; }
-echo "articles: $ids"
-eval "$ids"
+read -r blog news hello other <<< "$ids"
+echo "categories: blog $blog, news $news; articles: hello $hello, other $other"
 setmode articles
 change "articles mode: an article saved" "/blog/news/hi /blog/other /contacts /sport /component/content/article/other?catid=8" save "$hello"
 change "articles mode: moved and renamed" "/blog/other /contacts /sport /component/content/article/other?catid=8" move "$hello" "$blog" hi

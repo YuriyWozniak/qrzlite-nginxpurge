@@ -5,7 +5,7 @@
  * system plugins: the models send their events (before and after the save, the state change, the cache groups they
  * clean) and the plugin purges at shutdown.
  *
- *   php tests/Integration/articles.php <joomla root> setup                    # categories blog > news, articles; prints ids
+ *   php tests/Integration/articles.php <joomla root> setup                    # categories blog > news, articles; prints "blog news hello other" ids
  *   php tests/Integration/articles.php <joomla root> save <id>                # a new title
  *   php tests/Integration/articles.php <joomla root> move <id> <catid> <alias>
  *   php tests/Integration/articles.php <joomla root> publish <id> <state>     # 1, 0, -2 (trashed)
@@ -19,6 +19,11 @@ if (PHP_SAPI !== 'cli' || $argc < 3 || !is_file($argv[1] . '/configuration.php')
 }
 
 const _JEXEC = 1;
+
+// The models build the site's router, whose application reads the request URL.
+$_SERVER['HTTP_HOST']   = 'localhost';
+$_SERVER['REQUEST_URI'] = '/';
+$_SERVER['SCRIPT_NAME'] = '/index.php';
 
 \define('JPATH_BASE', realpath($argv[1]));
 require JPATH_BASE . '/includes/defines.php';
@@ -89,7 +94,7 @@ switch ($argv[2]) {
         $news       = save(model('com_categories', 'Category'), ['id' => 0, 'title' => 'News', 'alias' => 'news', 'extension' => 'com_content', 'parent_id' => $blog, 'published' => 1, 'language' => '*']);
         $hello      = save($article(), ['id' => 0, 'title' => 'Hello', 'alias' => 'hello', 'catid' => $news, 'state' => 1, 'language' => '*', 'articletext' => '<p>Hello</p>']);
         $other      = save($article(), ['id' => 0, 'title' => 'Other', 'alias' => 'other', 'catid' => $blog, 'state' => 1, 'language' => '*', 'articletext' => '<p>Other</p>']);
-        echo "blog=$blog news=$news hello=$hello other=$other\n";
+        echo "$blog $news $hello $other\n";
         break;
 
     case 'save':
