@@ -10,10 +10,12 @@ site changes, so edits show at once while visitors get pages straight from nginx
 - **Not when.** Scheduled Task runs and the console command `update:extensions:check`, which change nothing a visitor
   sees. Joomla still sends save and cache events for them (the task log row, the `_system` cache group), and
   emptying the cache on those emptied it several times a day.
-- **The whole cache.** Not single pages: almost any edit changes menus, category lists, modules or search too.
+- **The whole cache, or only the pages of changed articles.** By default the whole cache: almost any edit changes
+  menus, category lists, modules or search too. A site that edits articles often can choose to delete only their
+  pages (see [Only the pages of changed articles](#only-the-pages-of-changed-articles)).
 - **Safe by design.** A wrong path deletes nothing. See [Safety](#safety).
 
-No per-URL purge, no cache warming, no `ngx_cache_purge` module: the plugin deletes nginx's files itself.
+No cache warming, no `ngx_cache_purge` module: the plugin deletes nginx's files itself.
 
 ## Requirements
 
@@ -32,6 +34,38 @@ No per-URL purge, no cache warming, no `ngx_cache_purge` module: the plugin dele
 The folder has no default. Until it is set and usable, the plugin does nothing on the site, and Super Users see a
 warning in the administrator that says what is wrong.
 
+## Only the pages of changed articles
+
+**What to Empty** in the plugin's settings is *Whole cache* by default. With *Only the pages of changed articles*,
+a request that only saves, deletes, publishes, unpublishes, archives, trashes or features articles deletes only:
+
+- the article's page, wherever it is shown: under any menu item, in any language, with any query string (print
+  view, pagination of a long article);
+- the pages of its category and of the categories above it, with their pagination and feeds;
+- the pages of its tags;
+- the menu items that show the article, its categories or tags, featured articles or the archive;
+- the home page of each language;
+- the **Extra Pages** of the settings, one path per line: `/news` for that page (with its pagination and feeds),
+  `/news/*` for it and every page below it. List the pages whose modules show articles, such as latest news.
+
+What the article was before the change counts too: moved to another category, renamed or untagged, its old pages go
+as well. Anything else in the same request (a category, a menu, a module, settings, *Clear Cache*), more articles in
+one action than **Article Limit** (50 by default), or an error on the way, empties the whole cache as before.
+Joomla's own page cache is always emptied whole.
+
+How it finds the pages: nginx writes the cache key at the start of each cache file (`KEY: ...`). The plugin reads
+it, takes the URL path from it (the part from the first `/` after the host), and compares the path's segments with
+the aliases of the article, its categories and tags (`hello` or `5-hello`; a suffix such as `.html` and the query
+string do not count) and with the paths of the menu items. So it works with any router setting, language prefix and
+`levels`, and the same from the administrator, the site and the console. Your `fastcgi_cache_key` must therefore
+contain the request URI right after the host, as `$scheme$request_method$host$request_uri` does; nothing may follow
+it. Without search engine friendly URLs every page is `/index.php?...`, which counts as a home page, so every page is
+deleted.
+
+The trade-off: other pages that show the article, such as a module of latest articles on a page that is not in the
+list, keep the old content until nginx's cache time (`fastcgi_cache_valid`) ends. When that matters for a site,
+list those pages, or keep *Whole cache*.
+
 Updates show in *System → Update → Extensions* and in `update:extensions:check`, like any other extension.
 
 ## Safety
@@ -47,7 +81,8 @@ The plugin checks the folder before every purge and deletes nothing at all if:
 - its top level holds anything but nginx's level folders (1 or 2 lowercase hex characters): a single other file or
   folder means the path points somewhere else.
 
-In a folder that passes, it deletes only files that nginx names: 32 hex characters (the MD5 of the cache key), and
+In a folder that passes, it deletes only files that nginx names (in the articles mode, only cache files whose key
+matches a changed page, or that have no key; never a temporary file): 32 hex characters (the MD5 of the cache key), and
 nginx's temporary files (10 digits, or the key, a dot and 10 digits). It never follows or removes a symlink, enters
 only level folders, goes no deeper than nginx's 3 levels, and removes no folders. Anything else in the folder stays.
 

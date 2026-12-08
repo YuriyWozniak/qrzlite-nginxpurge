@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.1.0 - 2026-12
+
+- New setting **What to Empty**: *Whole cache* (the default, as in 1.0.0) or *Only the pages of changed articles*.
+  In the second, a request that only changes articles (save, delete, state, featured) deletes the pages that show
+  them: the article, its categories and tags, the menu items that show them, featured articles, the archive and the
+  home pages, before and after the change. The plugin finds them by the cache key that nginx stores in each cache
+  file. Anything else still empties the whole cache.
+- New settings for that mode: **Extra Pages**, always deleted with an article, and **Article Limit**, above which the
+  whole cache is emptied.
+- Joomla's own page cache is still emptied whole, and the safety checks of the folder are the same.
+
 ## 1.0.0 - 2026-12
 
 First version.
