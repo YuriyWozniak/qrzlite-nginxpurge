@@ -1,0 +1,13 @@
+parameters:
+    level: 6
+    # The same code is analysed against Joomla 5 and 6; an ignore can be needed for one of them only.
+    reportUnmatchedIgnoredErrors: false
+    paths:
+        - src
+        - build
+        - tests
+    bootstrapFiles:
+        - tests/joomla.php
+    excludePaths:
+        # Runs inside a Joomla site.
+        - tests/Integration/*

@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<extension type="plugin" group="system" method="upgrade">
+    <name>plg_system_qrzlitenginxpurge</name>
+    <author>Yuriy Wozniak</author>
+    <creationDate>2026-12</creationDate>
+    <copyright>(C) 2026 Yuriy Wozniak</copyright>
+    <license>GNU General Public License version 2 or later; see LICENSE</license>
+    <authorUrl>https://github.com/YuriyWozniak/qrzlite-nginxpurge</authorUrl>
+    <version>1.0.0</version>
+    <description>PLG_SYSTEM_QRZLITENGINXPURGE_XML_DESCRIPTION</description>
+    <namespace path="src">QrzLite\Plugin\System\NginxPurge</namespace>
+    <files>
+        <folder plugin="qrzlitenginxpurge">services</folder>
+        <folder>language</folder>
+        <folder>src</folder>
+    </files>
+    <config>
+        <fields name="params">
+            <fieldset name="basic">
+                <field
+                    name="path"
+                    type="text"
+                    label="PLG_SYSTEM_QRZLITENGINXPURGE_FIELD_PATH_LABEL"
+                    description="PLG_SYSTEM_QRZLITENGINXPURGE_FIELD_PATH_DESC"
+                    hint="/var/cache/nginx/example"
+                    filter="trim"
+                />
+            </fieldset>
+        </fields>
+    </config>
+    <updateservers>
+        <server type="extension" name="QrzLite nginx Cache Purge">https://raw.githubusercontent.com/YuriyWozniak/qrzlite-nginxpurge/main/updates.xml</server>
+    </updateservers>
+</extension>

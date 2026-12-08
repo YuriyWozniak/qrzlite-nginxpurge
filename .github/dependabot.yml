@@ -1,0 +1,20 @@
+# Weekly update pull requests, one per ecosystem, for the CI actions and the development tools.
+# The plugin itself has no third-party dependencies.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      actions:
+        patterns: ['*']
+    commit-message:
+      prefix: CI
+
+  - package-ecosystem: composer
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      php-tools:
