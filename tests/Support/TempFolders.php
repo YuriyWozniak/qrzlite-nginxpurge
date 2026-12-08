@@ -41,6 +41,37 @@ trait TempFolders
     }
 
     /**
+     * Creates cache files as nginx writes them (levels=1:2): a binary header, the key, then the response.
+     * Returns the files' relative paths, by key.
+     *
+     * @param  list<string>  $keys
+     *
+     * @return array<string, string>
+     */
+    protected function makePages(string $folder, array $keys): array
+    {
+        $files = [];
+
+        foreach ($keys as $key) {
+            $hash = md5($key);
+            $file = substr($hash, -1) . '/' . substr($hash, -3, 2) . '/' . $hash;
+
+            if (!is_dir(\dirname($folder . '/' . $file))) {
+                mkdir(\dirname($folder . '/' . $file), 0777, true);
+            }
+
+            file_put_contents(
+                $folder . '/' . $file,
+                "\x05\x00\x00\x00\x00\x00\x00\x00" . str_repeat("\x00\xff\n", 100) . "\nKEY: " . $key . "\n"
+                    . "HTTP/1.1 200 OK\r\nContent-Type: text/html\r\n\r\n<html>page</html>"
+            );
+            $files[$key] = $file;
+        }
+
+        return $files;
+    }
+
+    /**
      * Creates a symlink, or skips the test where the system does not allow one (Windows without the right).
      */
     protected function symlinkOrSkip(string $target, string $link): void

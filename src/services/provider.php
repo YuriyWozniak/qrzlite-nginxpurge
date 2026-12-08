@@ -11,6 +11,7 @@
 use Joomla\CMS\Extension\PluginInterface;
 use Joomla\CMS\Factory;
 use Joomla\CMS\Plugin\PluginHelper;
+use Joomla\Database\DatabaseInterface;
 use Joomla\DI\Container;
 use Joomla\DI\ServiceProviderInterface;
 use QrzLite\Plugin\System\NginxPurge\Extension\NginxPurge;
@@ -23,6 +24,7 @@ return new class () implements ServiceProviderInterface {
             static function (Container $container) {
                 $plugin = new NginxPurge((array) PluginHelper::getPlugin('system', 'qrzlitenginxpurge'));
                 $plugin->setApplication(Factory::getApplication());
+                $plugin->setDatabase($container->get(DatabaseInterface::class));
 
                 return $plugin;
             }
