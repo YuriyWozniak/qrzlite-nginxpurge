@@ -44,11 +44,14 @@ expect() {
 untouched() {
   local name=$1 folder=$2
   setpath "$3"
-  local before; before=$(cd "$folder" && find . | sort | md5sum)
+  # Joomla's own cache folders are emptied by cache:clean itself
+  list() { (cd "$folder" && find . -path ./cache -prune -o -path ./administrator/cache -prune -o -print | sort); }
+  list > "$work/before.txt"
   local rc=0
   joomla cache:clean -n > "$work/out.txt" 2>&1 || rc=$?
   [ "$rc" = 0 ] || { cat "$work/out.txt"; fail "$name: exit $rc"; }
-  [ "$(cd "$folder" && find . | sort | md5sum)" = "$before" ] || fail "$name: files were deleted"
+  list > "$work/after.txt"
+  diff "$work/before.txt" "$work/after.txt" || fail "$name: files were deleted"
   echo "ok: $name (nothing deleted)"
 }
 
