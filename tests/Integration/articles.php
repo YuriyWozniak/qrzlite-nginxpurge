@@ -30,7 +30,7 @@ require JPATH_BASE . '/includes/defines.php';
 require JPATH_BASE . '/includes/framework.php';
 
 // The article model loads its forms from the component, as in the administrator.
-define('JPATH_COMPONENT', JPATH_ADMINISTRATOR . '/components/com_content');
+\define('JPATH_COMPONENT', JPATH_ADMINISTRATOR . '/components/com_content');
 
 use Joomla\CMS\Factory;
 use Joomla\CMS\MVC\Model\AdminModel;
